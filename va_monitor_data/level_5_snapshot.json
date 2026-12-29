@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "level": 5,
-  "timestamp": "2026-12-29T03:38:53Z",
-  "checked_at": "2026-12-29T06:10:02.641710+00:00",
-  "total_count": 49759,
+  "timestamp": "2026-12-29T16:39:20Z",
+  "checked_at": "2026-12-29T19:57:03.375048+00:00",
+  "total_count": 49761,
   "collection_method": "自动发现并汇总当前子列表",
   "source_page_count": 39,
   "source_pages": [
@@ -18403,6 +18403,7 @@
     "Gulf of Maine",
     "Gulf of Mexico",
     "Gulf of Ob",
+    "Gulf of Oman",
     "Gulf of Panama",
     "Gulf of Porto",
     "Gulf of St. Lawrence",
@@ -28053,6 +28054,7 @@
     "Manju Warrier",
     "Manmohan Desai",
     "Manmohan Singh",
+    "Mannaea",
     "Manne Siegbahn",
     "Manneken Pis",
     "Mannequin",
