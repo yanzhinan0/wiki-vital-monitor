@@ -71,6 +71,12 @@ NAMESPACES_EXCLUDE = {
 LINK_PATTERN = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]*)?\]\]")
 HTML_COMMENT_PATTERN = re.compile(r"<!--.*?-->", flags=re.DOTALL)
 LIST_ITEM_PATTERN = re.compile(r"^\s*#+")
+# Level 4/5 总页面的正式子列表链接位于这个标题之后；页面开头的
+# Article alerts 等辅助链接不属于词条名单，不能拿来汇总。
+CURRENT_TOTAL_HEADING_PATTERN = re.compile(
+    r"^==\s*Current total\s*==\s*$", flags=re.IGNORECASE | re.MULTILINE
+)
+AUXILIARY_SUBPAGE_PREFIXES = ("article alerts",)
 
 SESSION = requests.Session()
 SESSION.headers.update({
@@ -303,13 +309,34 @@ def discover_sublist_pages(root_wikitext: str, level: int) -> List[str]:
     prefix_folded = canonical_prefix.casefold()
     subpages: Set[str] = set()
 
-    # 只看总页面正文中直接列出的当前子列表；不要扫描所有历史子页面，
-    # 因为 Wikipedia 里保留着旧名称、草稿和归档页面。
-    root_wikitext = HTML_COMMENT_PATTERN.sub("", root_wikitext)
-    for raw_target in LINK_PATTERN.findall(root_wikitext):
+    # 只看总页面“Current total”标题之后的正式统计表。
+    # 页面开头也会链接 Article alerts、讨论页等辅助页面；它们不是词条名单，
+    # 若误加入会导致提取到 0 个词条并中断整级检查。
+    cleaned_wikitext = HTML_COMMENT_PATTERN.sub("", root_wikitext)
+    heading_match = CURRENT_TOTAL_HEADING_PATTERN.search(cleaned_wikitext)
+    source_text = (
+        cleaned_wikitext[heading_match.end():]
+        if heading_match
+        else cleaned_wikitext
+    )
+
+    # 如果将来 Wikipedia 改掉“Current total”标题，回退到全页扫描仍可继续工作；
+    # 同时明确排除已知的非名单辅助页面。
+    for raw_target in LINK_PATTERN.findall(source_text):
         target = clean_link_target(raw_target)
-        if target.casefold().startswith(prefix_folded):
-            subpages.add(target)
+        if not target.casefold().startswith(prefix_folded):
+            continue
+
+        relative_name = target[len(canonical_prefix):].strip().casefold()
+        if not relative_name:
+            continue
+        if any(
+            relative_name == auxiliary
+            or relative_name.startswith(auxiliary + "/")
+            for auxiliary in AUXILIARY_SUBPAGE_PREFIXES
+        ):
+            continue
+        subpages.add(target)
 
     if not subpages:
         raise ValueError(
